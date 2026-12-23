@@ -12,9 +12,9 @@ from telegram.error import (
 )
 
 # امضای موردنظر
-SIGNATURE = "༒🇷🇴 Мэвис 🇷🇴༒"
+SIGNATURE = "Delete account"
 
-# ریکشن‌ها
+# ریکشن‌های تصادفی
 REACTIONS = ["🍓", "🌚", "💘", "💅", "🐳"]
 
 POLL_TIMEOUT = 20
@@ -51,7 +51,10 @@ async def react_to_message(bot, message):
             "محدودیت درخواست: %s ثانیه",
             e.retry_after,
         )
-        await asyncio.sleep(float(e.retry_after))
+
+        await asyncio.sleep(
+            float(e.retry_after)
+        )
 
     except TelegramError as e:
         logger.error(
@@ -60,11 +63,16 @@ async def react_to_message(bot, message):
         )
 
     except Exception:
-        logger.exception("خطای نامشخص")
+        logger.exception(
+            "خطای نامشخص"
+        )
 
 
 async def run_bot():
-    token = os.getenv("BOT_TOKEN", "").strip()
+    token = os.getenv(
+        "BOT_TOKEN",
+        "",
+    ).strip()
 
     if not token:
         raise RuntimeError(
@@ -94,7 +102,9 @@ async def run_bot():
                 updates = await bot.get_updates(
                     offset=offset,
                     timeout=POLL_TIMEOUT,
-                    allowed_updates=["channel_post"],
+                    allowed_updates=[
+                        "channel_post"
+                    ],
                 )
 
                 for update in updates:
@@ -105,22 +115,24 @@ async def run_bot():
                     if message is None:
                         continue
 
-                    # متن پست یا کپشن آن
+                    # دریافت متن یا کپشن پیام
                     text = (
                         message.text
                         or message.caption
                         or ""
                     )
 
-                    # بررسی امضا
+                    # بررسی امضای پیام
                     if SIGNATURE not in text:
                         logger.info(
-                            "پیام %s رد شد؛ امضا ندارد.",
+                            "پیام %s رد شد؛ "
+                            "امضا ندارد.",
                             message.message_id,
                         )
+
                         continue
 
-                    # فقط پیام‌های دارای امضا انتخاب می‌شوند
+                    # پیام دارای امضا
                     await react_to_message(
                         bot,
                         message,
@@ -131,6 +143,7 @@ async def run_bot():
                     "تداخل دریافت پیام: %s",
                     e,
                 )
+
                 await asyncio.sleep(15)
 
             except RetryAfter as e:
@@ -143,7 +156,10 @@ async def run_bot():
                     "خطای تلگرام: %s",
                     e,
                 )
-                await asyncio.sleep(RETRY_DELAY)
+
+                await asyncio.sleep(
+                    RETRY_DELAY
+                )
 
             except asyncio.CancelledError:
                 raise
@@ -152,7 +168,10 @@ async def run_bot():
                 logger.exception(
                     "خطای پیش‌بینی‌نشده"
                 )
-                await asyncio.sleep(RETRY_DELAY)
+
+                await asyncio.sleep(
+                    RETRY_DELAY
+                )
 
     finally:
         await bot.shutdown()

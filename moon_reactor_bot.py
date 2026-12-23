@@ -1,3 +1,4 @@
+
 import os
 import asyncio
 import random
@@ -10,7 +11,11 @@ from telegram.error import (
     TelegramError,
 )
 
-REACTIONS = ["🍓", "🌚"]
+# امضای موردنظر
+SIGNATURE = "༒🇷🇴 Мэвис 🇷🇴༒"
+
+# ریکشن‌ها
+REACTIONS = ["🍓", "💘"]
 
 POLL_TIMEOUT = 20
 RETRY_DELAY = 5
@@ -22,27 +27,8 @@ logging.basicConfig(
 
 logger = logging.getLogger("moon-reactor")
 
-TOKENS = []
-USED_TOKENS = set()
 
-for i in range(1, 41):
-    token = os.getenv(f"BOT_TOKEN_{i}", "").strip()
-
-    if not token:
-        continue
-
-    if token in USED_TOKENS:
-        logger.error("بات %s: توکن تکراری است.", i)
-        continue
-
-    USED_TOKENS.add(token)
-    TOKENS.append((i, token))
-
-if not TOKENS:
-    raise RuntimeError("هیچ توکنی تنظیم نشده است.")
-
-
-async def react_to_message(bot, number, message):
+async def react_to_message(bot, message):
     emoji = random.choice(REACTIONS)
 
     try:
@@ -55,45 +41,46 @@ async def react_to_message(bot, number, message):
         )
 
         logger.info(
-            "✅ بات %s | پیام %s | ریکت %s",
-            number,
+            "پیام %s | ریکشن %s",
             message.message_id,
             emoji,
         )
 
     except RetryAfter as e:
         logger.warning(
-            "بات %s: محدودیت درخواست؛ %s ثانیه",
-            number,
+            "محدودیت درخواست: %s ثانیه",
             e.retry_after,
         )
         await asyncio.sleep(float(e.retry_after))
 
     except TelegramError as e:
         logger.error(
-            "❌ بات %s | پیام %s | خطا: %s",
-            number,
-            message.message_id,
+            "خطای تلگرام: %s",
             e,
         )
 
     except Exception:
-        logger.exception(
-            "خطای نامشخص بات %s",
-            number,
+        logger.exception("خطای نامشخص")
+
+
+async def run_bot():
+    token = os.getenv("BOT_TOKEN", "").strip()
+
+    if not token:
+        raise RuntimeError(
+            "متغیر BOT_TOKEN تنظیم نشده است."
         )
 
-
-async def run_bot(number, token):
     bot = Bot(token=token)
+
+    await bot.initialize()
 
     try:
         me = await bot.get_me()
 
         logger.info(
-            "🟢 بات %s فعال شد: @%s",
-            number,
-            me.username or me.id,
+            "ربات فعال شد: @%s",
+            me.username,
         )
 
         await bot.delete_webhook(
@@ -118,29 +105,42 @@ async def run_bot(number, token):
                     if message is None:
                         continue
 
+                    # متن پست یا کپشن آن
+                    text = (
+                        message.text
+                        or message.caption
+                        or ""
+                    )
+
+                    # بررسی امضا
+                    if SIGNATURE not in text:
+                        logger.info(
+                            "پیام %s رد شد؛ امضا ندارد.",
+                            message.message_id,
+                        )
+                        continue
+
+                    # فقط پیام‌های دارای امضا انتخاب می‌شوند
                     await react_to_message(
                         bot,
-                        number,
                         message,
                     )
 
             except Conflict as e:
                 logger.error(
-                    "⚠️ بات %s | تداخل دریافت پیام: %s",
-                    number,
+                    "تداخل دریافت پیام: %s",
                     e,
                 )
-
-                # این خطا با مکث به‌تنهایی رفع نمی‌شود.
                 await asyncio.sleep(15)
 
             except RetryAfter as e:
-                await asyncio.sleep(float(e.retry_after))
+                await asyncio.sleep(
+                    float(e.retry_after)
+                )
 
             except TelegramError as e:
                 logger.error(
-                    "بات %s | خطای تلگرام: %s",
-                    number,
+                    "خطای تلگرام: %s",
                     e,
                 )
                 await asyncio.sleep(RETRY_DELAY)
@@ -150,8 +150,7 @@ async def run_bot(number, token):
 
             except Exception:
                 logger.exception(
-                    "بات %s | خطای پیش‌بینی‌نشده",
-                    number,
+                    "خطای پیش‌بینی‌نشده"
                 )
                 await asyncio.sleep(RETRY_DELAY)
 
@@ -160,23 +159,7 @@ async def run_bot(number, token):
 
 
 async def main():
-    logger.info("تعداد بات‌های تنظیم‌شده: %s", len(TOKENS))
-
-    tasks = [
-        asyncio.create_task(run_bot(number, token))
-        for number, token in TOKENS
-    ]
-
-    try:
-        await asyncio.gather(*tasks)
-    finally:
-        for task in tasks:
-            task.cancel()
-
-        await asyncio.gather(
-            *tasks,
-            return_exceptions=True,
-        )
+    await run_bot()
 
 
 if __name__ == "__main__":

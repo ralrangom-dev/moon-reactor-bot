@@ -12,7 +12,7 @@ from telegram.error import (
 )
 
 # امضای موردنظر
-SIGNATURE = "Delete account"
+SIGNATURE = "shaya"
 
 # ریکشن‌ها
 REACTIONS = ["🍓", "🌚", "💘", "💅", "🐳"]
@@ -51,7 +51,6 @@ async def react_to_message(bot, message):
             "محدودیت درخواست: %s ثانیه",
             e.retry_after,
         )
-
         await asyncio.sleep(float(e.retry_after))
 
     except TelegramError as e:
@@ -106,26 +105,23 @@ async def run_bot():
                     if message is None:
                         continue
 
-                    # بررسی امضای نویسنده
-                    author_signature = (
-                        message.author_signature or ""
+                    # متن یا کپشن پست
+                    text = (
+                        message.text
+                        or message.caption
+                        or ""
                     )
 
-                    logger.info(
-                        "امضای نویسنده پیام %s: %r",
-                        message.message_id,
-                        author_signature,
-                    )
-
-                    # بررسی امضا
-                    if SIGNATURE not in author_signature:
+                    # بررسی اسم shaya
+                    if SIGNATURE.lower() not in text.lower():
                         logger.info(
-                            "پیام %s رد شد؛ امضا مطابقت ندارد.",
+                            "پیام %s رد شد؛ "
+                            "اسم shaya ندارد.",
                             message.message_id,
                         )
                         continue
 
-                    # اجرای ریکشن
+                    # پیام دارای اسم shaya
                     await react_to_message(
                         bot,
                         message,
@@ -136,7 +132,6 @@ async def run_bot():
                     "تداخل دریافت پیام: %s",
                     e,
                 )
-
                 await asyncio.sleep(15)
 
             except RetryAfter as e:
@@ -149,7 +144,6 @@ async def run_bot():
                     "خطای تلگرام: %s",
                     e,
                 )
-
                 await asyncio.sleep(RETRY_DELAY)
 
             except asyncio.CancelledError:
@@ -159,7 +153,6 @@ async def run_bot():
                 logger.exception(
                     "خطای پیش‌بینی‌نشده"
                 )
-
                 await asyncio.sleep(RETRY_DELAY)
 
     finally:

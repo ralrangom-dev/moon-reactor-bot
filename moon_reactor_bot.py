@@ -14,7 +14,7 @@ from telegram.error import (
 # امضای موردنظر
 SIGNATURE = "Delete account"
 
-# ریکشن‌های تصادفی
+# ریکشن‌ها
 REACTIONS = ["🍓", "🌚", "💘", "💅", "🐳"]
 
 POLL_TIMEOUT = 20
@@ -52,9 +52,7 @@ async def react_to_message(bot, message):
             e.retry_after,
         )
 
-        await asyncio.sleep(
-            float(e.retry_after)
-        )
+        await asyncio.sleep(float(e.retry_after))
 
     except TelegramError as e:
         logger.error(
@@ -63,16 +61,11 @@ async def react_to_message(bot, message):
         )
 
     except Exception:
-        logger.exception(
-            "خطای نامشخص"
-        )
+        logger.exception("خطای نامشخص")
 
 
 async def run_bot():
-    token = os.getenv(
-        "BOT_TOKEN",
-        "",
-    ).strip()
+    token = os.getenv("BOT_TOKEN", "").strip()
 
     if not token:
         raise RuntimeError(
@@ -102,9 +95,7 @@ async def run_bot():
                 updates = await bot.get_updates(
                     offset=offset,
                     timeout=POLL_TIMEOUT,
-                    allowed_updates=[
-                        "channel_post"
-                    ],
+                    allowed_updates=["channel_post"],
                 )
 
                 for update in updates:
@@ -115,24 +106,26 @@ async def run_bot():
                     if message is None:
                         continue
 
-                    # دریافت متن یا کپشن پیام
-                    text = (
-                        message.text
-                        or message.caption
-                        or ""
+                    # بررسی امضای نویسنده
+                    author_signature = (
+                        message.author_signature or ""
                     )
 
-                    # بررسی امضای پیام
-                    if SIGNATURE not in text:
+                    logger.info(
+                        "امضای نویسنده پیام %s: %r",
+                        message.message_id,
+                        author_signature,
+                    )
+
+                    # بررسی امضا
+                    if SIGNATURE not in author_signature:
                         logger.info(
-                            "پیام %s رد شد؛ "
-                            "امضا ندارد.",
+                            "پیام %s رد شد؛ امضا مطابقت ندارد.",
                             message.message_id,
                         )
-
                         continue
 
-                    # پیام دارای امضا
+                    # اجرای ریکشن
                     await react_to_message(
                         bot,
                         message,
@@ -157,9 +150,7 @@ async def run_bot():
                     e,
                 )
 
-                await asyncio.sleep(
-                    RETRY_DELAY
-                )
+                await asyncio.sleep(RETRY_DELAY)
 
             except asyncio.CancelledError:
                 raise
@@ -169,9 +160,7 @@ async def run_bot():
                     "خطای پیش‌بینی‌نشده"
                 )
 
-                await asyncio.sleep(
-                    RETRY_DELAY
-                )
+                await asyncio.sleep(RETRY_DELAY)
 
     finally:
         await bot.shutdown()

@@ -15,7 +15,7 @@ from telegram.error import (
 SIGNATURE = "༒🇷🇴 Мэвис 🇷🇴༒"
 
 # ریکشن‌ها
-REACTIONS = ["🍓", "💘"]
+REACTIONS = ["🍓", "🌚", "💘", "💅", "🐳"]
 
 POLL_TIMEOUT = 20
 RETRY_DELAY = 5
